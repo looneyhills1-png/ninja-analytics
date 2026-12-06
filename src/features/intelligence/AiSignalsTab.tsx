@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { summarizeChatAnswers } from "@/lib/ai-answer-monitoring";
+import { usePrivacyMode } from "@/lib/privacy";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { relativeTime } from "@/lib/dates";
 import { formatNumber } from "@/lib/format";
@@ -24,6 +26,8 @@ export function AiSignalsTab({
   siteId: string;
   observations: AiVisibilityObservation[];
 }) {
+  const privacy = usePrivacyMode();
+  const chat = useMemo(() => summarizeChatAnswers(observations), [observations]);
   const referrals = useAiReferrals(siteId, 28);
   const collectors = useCollectorStates();
   const neuron = useNeuronAnalyses(siteId);
@@ -320,6 +324,122 @@ export function AiSignalsTab({
 
       <section className="space-y-3">
         <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold">AI answer monitoring</h2>
+          <ProvenanceBadge kind="sampled" />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Recorded manual chat answers only. Search-result checks, webmaster
+          exports and unknown collection methods are excluded. These rates
+          describe the loaded samples, not platform-wide visibility or verified
+          organic recommendations. The legacy Gemini source is shown only for
+          chat-UI checks; no AI Overview impressions are counted here.
+        </p>
+        <div className="grid gap-3 md:grid-cols-3">
+          {chat.providers.map((p) => (
+            <Card key={p.provider} className="space-y-2 p-4">
+              <h3 className="text-sm font-semibold">
+                {answerProviderLabel(p.provider)}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {formatNumber(p.count)} recorded answers ·{" "}
+                {formatNumber(p.prompts)} distinct prompts
+              </p>
+              <dl className="space-y-1 text-sm">
+                <div className="flex justify-between gap-2">
+                  <dt>Recorded brand mentions</dt>
+                  <dd className="tabular-nums">
+                    {answerRateLabel(p.mentionRate, p.mentionKnown)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt>Recorded citation rate</dt>
+                  <dd className="tabular-nums">
+                    {answerRateLabel(p.citationRate, p.citationKnown)}
+                  </dd>
+                </div>
+              </dl>
+              <p className="text-xs text-muted-foreground">
+                Last recorded:{" "}
+                {p.latest
+                  ? privacy.enabled
+                    ? "Hidden"
+                    : relativeTime(p.latest)
+                  : "Never"}
+              </p>
+              <p className="break-words text-xs">
+                Cited domains:{" "}
+                {p.domains.length
+                  ? p.domains
+                      .map((d) => privacy.maskText(d, "ai-domain:" + d))
+                      .join(", ")
+                  : "None recorded"}
+              </p>
+              <p className="break-words text-xs">
+                Competitor domains:{" "}
+                {p.competitors.length
+                  ? p.competitors
+                      .map((d) => privacy.maskText(d, "ai-competitor:" + d))
+                      .join(", ")
+                  : "None recorded"}
+              </p>
+            </Card>
+          ))}
+        </div>
+        <Card className="overflow-x-auto p-0">
+          <div className="space-y-1 p-4">
+            <h3 className="text-sm font-semibold">Weekly sample history</h3>
+            <p className="text-xs text-muted-foreground">
+              Grouped by UTC week, provider and recorded country. Changing
+              prompt cohorts can change rates; do not interpret these as
+              matched-sample trends. No automatic collector is configured by
+              this view.
+            </p>
+          </div>
+          {chat.history.length === 0 ? (
+            <p className="px-4 pb-4 text-sm text-muted-foreground">
+              Not measured: no qualifying chat answers loaded.
+            </p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Week of</th>
+                  <th className="px-2 py-2 font-medium">Provider</th>
+                  <th className="px-2 py-2 font-medium">Country</th>
+                  <th className="px-2 py-2 text-right font-medium">Answers</th>
+                  <th className="px-2 py-2 text-right font-medium">Prompts</th>
+                  <th className="px-2 py-2 text-right font-medium">Mentioned</th>
+                  <th className="px-2 py-2 text-right font-medium">Cited</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {chat.history.slice(0, 24).map((row) => (
+                  <tr key={JSON.stringify([row.week, row.provider, row.country])}>
+                    <td className="px-4 py-2">
+                      {privacy.enabled ? "Hidden" : row.week}
+                    </td>
+                    <td className="px-2 py-2">
+                      {answerProviderLabel(row.provider)}
+                    </td>
+                    <td className="px-2 py-2">{row.country ?? "Unknown"}</td>
+                    <td className="px-2 py-2 text-right">{row.count}</td>
+                    <td className="px-2 py-2 text-right">{row.prompts}</td>
+                    <td className="px-2 py-2 text-right">
+                      {answerRateLabel(row.mentionRate, row.mentionKnown)}
+                    </td>
+                    <td className="px-2 py-2 text-right">
+                      {answerRateLabel(row.citationRate, row.citationKnown)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Card>
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">
             Sampled observations (ChatGPT, Perplexity and others)
           </h2>
@@ -347,4 +467,14 @@ export function AiSignalsTab({
       </section>
     </div>
   );
+}
+
+function answerProviderLabel(provider: "chatgpt" | "claude" | "gemini") {
+  return { chatgpt: "ChatGPT", claude: "Claude", gemini: "Gemini (chat UI)" }[
+    provider
+  ];
+}
+
+function answerRateLabel(rate: number | null, known: number): string {
+  return rate == null ? "Not measured" : `${Math.round(rate * 100)}% (n=${known})`;
 }
