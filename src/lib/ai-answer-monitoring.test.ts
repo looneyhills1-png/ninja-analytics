@@ -70,10 +70,7 @@ describe("summarizeChatAnswers", () => {
         competitor_domain: "rival.example",
       }),
     ]);
-    expect(result.providers[0].domains).toEqual([
-      "example.com",
-      "example.org",
-    ]);
+    expect(result.providers[0].domains).toEqual(["example.com", "example.org"]);
     expect(result.providers[0].competitors).toEqual(["rival.example"]);
   });
 });

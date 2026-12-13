@@ -67,7 +67,11 @@ function summarize(rows: Observation[]) {
     citationRate: rate(citations),
     domains: [...domains].sort(),
     competitors: [...competitors].sort(),
-    latest: rows.map((r) => r.observed_at).sort().at(-1) ?? null,
+    latest:
+      rows
+        .map((r) => r.observed_at)
+        .sort()
+        .at(-1) ?? null,
   };
 }
 

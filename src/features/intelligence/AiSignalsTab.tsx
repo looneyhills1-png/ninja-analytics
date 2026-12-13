@@ -27,7 +27,10 @@ export function AiSignalsTab({
   observations: AiVisibilityObservation[];
 }) {
   const privacy = usePrivacyMode();
-  const chat = useMemo(() => summarizeChatAnswers(observations), [observations]);
+  const chat = useMemo(
+    () => summarizeChatAnswers(observations),
+    [observations],
+  );
   const referrals = useAiReferrals(siteId, 28);
   const collectors = useCollectorStates();
   const neuron = useNeuronAnalyses(siteId);
@@ -408,13 +411,17 @@ export function AiSignalsTab({
                   <th className="px-2 py-2 font-medium">Country</th>
                   <th className="px-2 py-2 text-right font-medium">Answers</th>
                   <th className="px-2 py-2 text-right font-medium">Prompts</th>
-                  <th className="px-2 py-2 text-right font-medium">Mentioned</th>
+                  <th className="px-2 py-2 text-right font-medium">
+                    Mentioned
+                  </th>
                   <th className="px-2 py-2 text-right font-medium">Cited</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {chat.history.slice(0, 24).map((row) => (
-                  <tr key={JSON.stringify([row.week, row.provider, row.country])}>
+                  <tr
+                    key={JSON.stringify([row.week, row.provider, row.country])}
+                  >
                     <td className="px-4 py-2">
                       {privacy.enabled ? "Hidden" : row.week}
                     </td>
@@ -476,5 +483,7 @@ function answerProviderLabel(provider: "chatgpt" | "claude" | "gemini") {
 }
 
 function answerRateLabel(rate: number | null, known: number): string {
-  return rate == null ? "Not measured" : `${Math.round(rate * 100)}% (n=${known})`;
+  return rate == null
+    ? "Not measured"
+    : `${Math.round(rate * 100)}% (n=${known})`;
 }
