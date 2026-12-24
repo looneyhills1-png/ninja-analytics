@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "oauth:google": "tsx scripts/google-oauth.ts"
+    "oauth:google": "tsx scripts/google-oauth.ts",
+    "commercial:report": "tsx scripts/commercial-report.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
